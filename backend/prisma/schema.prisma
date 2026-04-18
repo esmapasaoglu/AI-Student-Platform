@@ -1,0 +1,121 @@
+// 1. AYARLAR
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 2. ENUMLAR (SABİTLER)
+enum UserRole {
+  STUDENT
+  TEACHER
+  PARENT
+}
+
+enum ExamType {
+  TYT
+  AYT
+  LGS
+  GENEL_DENEME
+}
+
+// 3. MODELLER
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  fullName  String
+  role      UserRole @default(STUDENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+
+  // İlişkiler
+  parentId String?
+  parent   User?   @relation("ParentChild", fields: [parentId], references: [id])
+  students User[]  @relation("ParentChild")
+
+  examResults ExamResult[]
+  mistakeLogs MistakeLog[]
+  aiReports   AIReport[]
+  questions   Question[] // Kullanıcının hata defterindeki sorular
+}
+
+model ExamResult {
+  id       String   @id @default(uuid())
+  examName String
+  examType ExamType
+  examDate DateTime @default(now())
+
+  totalNet   Float
+  totalScore Float
+
+  studentId String
+  student   User   @relation(fields: [studentId], references: [id])
+
+  subjects SubjectPerformance[]
+
+  createdAt DateTime @default(now())
+}
+
+model SubjectPerformance {
+  id          String @id @default(uuid())
+  subjectName String
+
+  correctCount Int
+  wrongCount   Int
+  emptyCount   Int
+  net          Float
+
+  examResultId String
+  examResult   ExamResult @relation(fields: [examResultId], references: [id], onDelete: Cascade)
+}
+
+model MistakeLog {
+  id         String  @id @default(uuid())
+  imageUrl   String
+  lessonName String
+  topicTag   String?
+
+  aiAnalysis String? 
+
+  isResolved Boolean @default(false)
+
+  studentId String
+  student   User   @relation(fields: [studentId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model AIReport {
+  id      String @id @default(uuid())
+  title   String
+  content String 
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+// Hatalı Sorular / AI Çözümleri Tablosu
+model Question {
+  id          String   @id @default(uuid())
+  imageUrl    String?  // Sorunun fotoğraf linki (Cloudinary'den gelen)
+  topic       String   // AI'ın bulduğu konu (Örn: Trigonometri)
+  solution    String   // AI'ın detaylı çözümü
+  hint        String?  // AI'ın ipucusu
+  
+  // Öğrenci bu soruyu sonradan anladı mı? (İleride kullanmak için harika bir özellik)
+  isLearned   Boolean  @default(false) 
+
+  // Bu soru hangi kullanıcıya ait?
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+}
