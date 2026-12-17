@@ -25,7 +25,7 @@ export default function Register() {
 
     try {
       // Garson (axios) aracılığıyla Mutfağa (backend) siparişi (verileri) gönderiyoruz
-      const response = await api.post("/auth/register", {
+      await api.post("/auth/register", {
         fullName: fullName,
         email: email,
         password: password

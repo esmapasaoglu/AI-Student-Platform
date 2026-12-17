@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Upload, ArrowLeft, Sparkles, X, CheckCircle2 } from "lucide-react";
 import api from "../services/api"; // Garsonumuz (Axios)
+import { safeHtml } from "../lib/sanitize";
 
 export default function AddQuestion() {
   const navigate = useNavigate();
@@ -85,6 +86,9 @@ export default function AddQuestion() {
         // Eğer zaten hazır bir obje (kutu) geldiyse direkt kullan
         finalAiResult = rawData;
       }
+
+      // Backend konuyu ayrı alanda (topicTag) kaydediyor; varsa onu göster
+      if (response.data?.data?.topicTag) finalAiResult.topic = response.data.data.topicTag;
 
       console.log("EKRANA BASILACAK SON VERİ:", finalAiResult);
       setAiResult(finalAiResult); // Ve ekrana bas!
@@ -200,7 +204,7 @@ export default function AddQuestion() {
               {/* AI'dan gelen HTML çözümü ekrana basıyoruz */}
               <div 
                 className="prose prose-purple max-w-none text-textDark text-sm"
-                dangerouslySetInnerHTML={{ __html: aiResult.solution }}
+                dangerouslySetInnerHTML={safeHtml(aiResult.solution)}
               />
 
               <div className="mt-6 p-4 bg-yellow-50 rounded-2xl border border-yellow-100">

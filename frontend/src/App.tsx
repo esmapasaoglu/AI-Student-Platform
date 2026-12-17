@@ -4,6 +4,14 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/dashboard";
 import AddQuestion from "./pages/AddQuestion";
 import MistakeBook from "./pages/MistakeBook";
+import ExamTimer from "./pages/ExamTimer";
+import Goals from "./pages/Goals";
+import Stopwatch from "./pages/Stopwatch";
+import Report from "./pages/Report";
+import Stats from "./pages/Stats";
+import AddExam from "./pages/AddExam";
+import Profile from "./pages/Profile";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   return (
@@ -11,18 +19,27 @@ function App() {
       <Routes>
         {/* Varsayılan olarak Login sayfasına yönlendir */}
         <Route path="/" element={<Navigate to="/login" />} />
-        
-        {/* Sayfalarımız */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<Dashboard/>} />
-        <Route path="/add-question" element={<AddQuestion />} />
-        <Route path="/mistake-book" element={<MistakeBook />} />
-        <Route path="/mistake-book" element={<MistakeBook />} />
+
+        {/* Giriş gerektiren sayfalar */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/add-question" element={<AddQuestion />} />
+          <Route path="/mistake-book" element={<MistakeBook />} />
+          <Route path="/exam-timer" element={<ExamTimer />} />
+          <Route path="/goals" element={<Goals />} />
+          <Route path="/stopwatch" element={<Stopwatch />} />
+          <Route path="/report" element={<Report />} />
+          <Route path="/stats" element={<Stats />} />
+          <Route path="/exams/new" element={<AddExam />} />
+          <Route path="/profile" element={<Profile />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/dashboard" />} />
       </Routes>
     </Router>
   );
 }
-
 
 export default App;
