@@ -1,26 +1,45 @@
-import { Router } from "express";
-import { uploadAndAnalyzeMistake, createCoachReport, getMistakeLogs } from "../controllers/ai.controller"; // getMistakeLogs eklendi
-import { authenticateToken } from "../middlewares/auth.middleware";
+import { Router, Request, Response, NextFunction } from "express";
 import multer from "multer"; // dosya yükleme kütüphanesi
+import {
+  uploadAndAnalyzeMistake,
+  createCoachReport,
+  getReports,
+  getMistakeLogs,
+  updateMistake,
+  deleteMistake,
+} from "../controllers/ai.controller";
+import { authenticateToken } from "../middlewares/auth.middleware";
 
 const router = Router();
-// yeni bir router nesne oluşturuyor. bu routera endpointler ekleyeceğiz
 
-// multer ayarı. resmi hafızada tutmasını sağlarız 
-const upload = multer({ storage: multer.memoryStorage() });
-// neden memoryStorage = dosyayı ramde tutar. temiz geçici. direkt bufferdan cloudinaryye stream et 
+// Resim RAM'de tutulur (memoryStorage) ve doğrudan Cloudinary'ye stream edilir.
+// Sadece görsel dosyalar, en fazla 10 MB.
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype.startsWith("image/")) cb(null, true);
+    else cb(new Error("Sadece görsel dosyası yüklenebilir!"));
+  },
+});
+
+// Multer hatalarını (büyük dosya, yanlış tür) anlaşılır bir cevaba çevirir
+const handleUpload = (req: Request, res: Response, next: NextFunction) =>
+  upload.single("image")(req, res, (err: any) => {
+    if (!err) return next();
+    const message = err.code === "LIMIT_FILE_SIZE" ? "Görsel en fazla 10 MB olabilir!" : err.message;
+    res.status(400).json({ error: message });
+  });
 
 // Tüm rotalar şifreli (Token) giriş ister
-router.use(authenticateToken); 
+router.use(authenticateToken);
 
-// --- GET İSTEĞİ: GEÇMİŞ HATALARI GETİR ---
-router.get("/mistake", getMistakeLogs);
+router.get("/mistake", getMistakeLogs); // Hata defteri
+router.post("/mistake", handleUpload, uploadAndAnalyzeMistake); // Soru yükle ve analiz et
+router.patch("/mistake/:id", updateMistake); // "Öğrendim" işaretle
+router.delete("/mistake/:id", deleteMistake); // Hata defterinden sil
 
-// --- POST İSTEĞİ: SORU YÜKLE VE ANALİZ ET ---
-router.post("/mistake", upload.single("image"), uploadAndAnalyzeMistake);
-// single("image") = Tek dosya kabul et, form field adı "image" olmalı . dosyayı req.file içine koyar 
-
-// --- POST İSTEĞİ: KOÇLUK RAPORU İSTE ---
-router.post("/coach", createCoachReport); 
+router.post("/coach", createCoachReport); // Haftalık koçluk raporu oluştur
+router.get("/reports", getReports); // Geçmiş raporlar
 
 export default router;

@@ -1,28 +1,35 @@
-import { PrismaClient } from "@prisma/client";
+import { ExamType } from "@prisma/client";
+import prisma from "../lib/prisma";
 
-const prisma = new PrismaClient();
 
 // Deneme Sınavı Ekleme Fonksiyonu
 export const createExamResult = async (userId: string, data: any) => {
-  const { examName, examType, totalNet, totalScore, subjects } = data;
+  const { examName, examType, totalNet, totalScore, subjects, examDate } = data;
+
+  // Basit doğrulama: eksik veya hatalı veri veritabanına gitmesin
+  if (!examName || typeof examName !== "string") throw new Error("Deneme adı gerekli!");
+  if (!Object.values(ExamType).includes(examType)) throw new Error("Geçersiz sınav türü!");
+  if (!Array.isArray(subjects) || subjects.length === 0) throw new Error("En az bir ders girilmeli!");
+  if (!Number.isFinite(Number(totalNet))) throw new Error("Toplam net sayı olmalı!");
 
   // Prisma ile veritabanına kayıt atıyoruz
   const newExam = await prisma.examResult.create({
     data: {
       examName,
       examType, // "TYT", "AYT" vs.
-      totalNet,
-      totalScore,
+      totalNet: Number(totalNet),
+      totalScore: Number(totalScore) || 0,
+      ...(examDate ? { examDate: new Date(examDate) } : {}),
       studentId: userId, // Bu sınavı kim oldu? (Token'dan gelen ID)
       
       // SİHİRLİ KISIM: Sınavı oluştururken altına dersleri de ekliyoruz
       subjects: {
         create: subjects.map((sub: any) => ({
           subjectName: sub.subjectName, // Örn: "Matematik"
-          correctCount: sub.correctCount,
-          wrongCount: sub.wrongCount,
-          emptyCount: sub.emptyCount,
-          net: sub.net
+          correctCount: Number(sub.correctCount) || 0,
+          wrongCount: Number(sub.wrongCount) || 0,
+          emptyCount: Number(sub.emptyCount) || 0,
+          net: Number(sub.net) || 0
         })),
       },
     },
@@ -42,4 +49,11 @@ export const getStudentExams = async (userId: string) => {
     include: { subjects: true }, // Ders detaylarını da getir
     orderBy: { examDate: 'desc' } // En yeni sınav en üstte olsun
   });
+};
+
+// Deneme sınavını silme (dersleri Cascade ile birlikte silinir)
+export const deleteExamResult = async (userId: string, examId: string) => {
+  const exam = await prisma.examResult.findFirst({ where: { id: examId, studentId: userId } });
+  if (!exam) throw new Error("Sınav bulunamadı!");
+  await prisma.examResult.delete({ where: { id: examId } });
 };

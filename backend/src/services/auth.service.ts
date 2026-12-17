@@ -1,11 +1,21 @@
-import { PrismaClient, UserRole } from "@prisma/client";
+import prisma from "../lib/prisma";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
-const prisma = new PrismaClient();
 
 export const registerUser = async (data: any) => {
   const { email, password, fullName, role } = data;
+
+  // 0. Boş alan kontrolü (veritabanına gitmeden önce)
+  if (!email || email.trim() === "") {
+    throw new Error("E-posta alanı boş bırakılamaz!");
+  }
+  if (!password || password.length < 6) {
+    throw new Error("Şifre en az 6 karakter olmalı!");
+  }
+  if (!fullName || fullName.trim() === "") {
+    throw new Error("Ad soyad boş bırakılamaz!");
+  }
 
   // 1. Bu e-posta daha önce alınmış mı kontrol et
   const existingUser = await prisma.user.findUnique({
@@ -15,14 +25,6 @@ export const registerUser = async (data: any) => {
 
   if (existingUser) {
     throw new Error("Bu e-posta adresi zaten kullanımda!");
-  }
-
- if (!email || email.trim() === "") {
-    throw new Error("E-posta alanı boş bırakılamaz!");
-  }
-
-  if (!password || password.trim() === "") {
-    throw new Error("Şifre alanı boş bırakılamaz!");
   }
 
   // 2. Şifreyi Hash'le (Güvenlik)
@@ -35,7 +37,7 @@ export const registerUser = async (data: any) => {
       email,
       password: hashedPassword, 
       fullName,
-      role: role || "STUDENT", 
+      role: ["STUDENT", "TEACHER", "PARENT"].includes(role) ? role : "STUDENT",
     },
   });
 

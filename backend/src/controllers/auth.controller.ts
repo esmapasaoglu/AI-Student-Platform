@@ -1,6 +1,7 @@
 import {Request, Response} from "express";
 import { registerUser, loginUser } from "../services/auth.service";
 import { AuthRequest } from "../middlewares/auth.middleware";
+import { getProfile } from "../services/user.service";
 
 export const register = async (req: Request, res:Response ) => {
     try {
@@ -46,7 +47,7 @@ export const getMe = async (req: AuthRequest, res: Response) => {
         // Middleware sayesinde req.user dolu geliyor
         res.status(200).json({
             message: "Profil bilgileri getirildi.",
-            user: req.user, // Token'ın içindeki id ve role bilgisi
+            user: await getProfile(req.user.id), // Veritabanındaki güncel profil
         });
     }catch (error){
         res.status(500).json({ error: "Sunucu hatası!" })

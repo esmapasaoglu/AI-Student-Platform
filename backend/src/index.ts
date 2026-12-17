@@ -7,6 +7,9 @@ import dotenv from "dotenv";
 import authRoutes from "./routes/auth.routes"; 
 import examRoutes from  "./routes/exam.routes";
 import aiRoutes from "./routes/ai.routes";
+import userRoutes from "./routes/user.routes";
+import goalRoutes from "./routes/goal.routes";
+import studyRoutes from "./routes/study.routes";
 
 dotenv.config();  //.env dosyasını aktif etme 
 
@@ -25,6 +28,12 @@ app.use("/api/exams",examRoutes); //(Tüm exam işlemleri /api/exams ile başlay
 
 app.use("/api/ai", aiRoutes);
 
+app.use("/api/users", userRoutes); // profil ve hedef ayarları
+
+app.use("/api/goals", goalRoutes); // hedefler
+
+app.use("/api/study", studyRoutes); // kronometre çalışma oturumları
+
 //--- TEST ROTASI---
 // Tarayıcıdan http://localhost:3000 adresine gidince bu çalışacak.
 app.get("/", (req, res) => {
@@ -35,5 +44,5 @@ app.get("/", (req, res) => {
 });
 // --- SUNUCUYU AYAĞA KALDIRMA ---
 app.listen(PORT, () => {
-    console.log('✅ Sunucu http://localhost:${PORT} adresinde çalışıyor.')
+    console.log(`✅ Sunucu http://localhost:${PORT} adresinde çalışıyor.`);
 });

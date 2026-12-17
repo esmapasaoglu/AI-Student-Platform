@@ -1,5 +1,5 @@
 import {Router} from "express";//Router, HTTP isteklerini (GET, POST, PUT, DELETE) yönetmemizi sağlar
-import { addExam, listExams } from "../controllers/exam.controller";
+import { addExam, listExams, removeExam } from "../controllers/exam.controller";
 import { authenticateToken } from "../middlewares/auth.middleware";
 
 const router = Router();
@@ -11,6 +11,9 @@ router.use(authenticateToken); //Her istekte önce bu middleware çalışır
 router.post("/",addExam);
 
 //GET  /api/exams -> Sınavları Getir
-router.get("/", listExams)
+router.get("/", listExams);
+
+// DELETE /api/exams/:id -> Sınavı Sil
+router.delete("/:id", removeExam);
 
 export default router;

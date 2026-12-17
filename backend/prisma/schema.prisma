@@ -32,7 +32,11 @@ model User {
   role      UserRole @default(STUDENT)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  
+
+  // Profil / hedef ayarları
+  targetExam       ExamType? // Hazırlandığı sınav (sınav sayacı için)
+  targetExamDate   DateTime? // Sınav tarihi
+  dailyGoalMinutes Int       @default(120) // Günlük çalışma hedefi (dakika)
 
   // İlişkiler
   parentId String?
@@ -43,6 +47,36 @@ model User {
   mistakeLogs MistakeLog[]
   aiReports   AIReport[]
   questions   Question[] // Kullanıcının hata defterindeki sorular
+  goals         Goal[]
+  studySessions StudySession[]
+}
+
+// Öğrencinin kendine koyduğu hedefler (Hedefler ekranı)
+model Goal {
+  id          String    @id @default(uuid())
+  title       String
+  dueDate     DateTime?
+  isCompleted Boolean   @default(false)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
+
+// Kronometre ile kaydedilen çalışma oturumları
+model StudySession {
+  id              String   @id @default(uuid())
+  subject         String
+  durationSeconds Int
+  startedAt       DateTime
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, startedAt])
 }
 
 model ExamResult {

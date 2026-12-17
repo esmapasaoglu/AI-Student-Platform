@@ -19,6 +19,7 @@ export const analyzeMistakeImage = async (imageBuffer: Buffer, mimeType: string)
     İSTENEN ÇIKTI (JSON FORMATINDA):
     Lütfen cevabı sadece saf JSON olarak ver, markdown ('''json) kullanma.
     {
+      "lesson": "Dersin adı (Örn: Matematik, Fizik, Türkçe)",
       "topic": "Konu Başlığı (Örn: Türev, Üçgenler)",
       "solution": "Sorunun adım adım, detaylı, öğrencinin anlayacağı dilde çözümü (HTML formatında)",
       "hint": "Bu tarz soruları çözerken nelere dikkat edilmeli? (Kısa ipucu)"
@@ -49,6 +50,7 @@ let text = response.text();
     console.error("AI JSON Döndürmedi, Ham Metin:", text);
     // Eğer JSON değilse manuel bir obje dönelim ki sistem çökmesin
     return {
+      lesson: "Genel",
       topic: "Genel",
       solution: text, // AI'ın verdiği düz metni çözüm olarak kabul et
       hint: "Lütfen soruyu tekrar yükleyiniz."
@@ -60,29 +62,43 @@ let text = response.text();
 // Öğrencinin birikmiş hatalarına bakar, genel strateji verir.
 //birikmiş hatalar → İstatistik analizi → Kişiselleştirilmiş rapor → HTML çıktı
 
-export const generateCoachingReport = async (studentName: string, mistakeStats: any) => {
+export const generateCoachingReport = async (studentName: string, data: CoachingData) => {
     const prompt = `
     Sen profesyonel bir eğitim koçusun.
     Öğrenci: ${studentName}
-    
-    Öğrencinin son dönemdeki hatalarının dağılımı:
-    ${JSON.stringify(mistakeStats)}
+
+    Son 7 günde hata defterine eklediği soruların konu dağılımı:
+    ${JSON.stringify(data.mistakesByTopic)}
+
+    Son deneme sınavları (en yeniden eskiye, ders bazında netler):
+    ${JSON.stringify(data.recentExams)}
+
+    Son 7 günlük çalışma süresi (ders bazında, dakika):
+    ${JSON.stringify(data.studyMinutesBySubject)}
 
     GÖREVİN:
-    Bu istatistiklere bakarak, öğrenciye HTML formatında bir "Haftalık Gelişim Raporu" yaz.
-    
+    Bu verilere bakarak, öğrenciye HTML formatında bir "Haftalık Gelişim Raporu" yaz.
+    Sadece rapor içeriğini döndür (<html>, <body> veya markdown kod bloğu kullanma);
+    başlıklar için <h3>, listeler için <ul><li> kullan.
+
     KURALLAR:
     1. En çok hata yaptığı konuyu vurgula ("Kırmızı Alarm" de).
-    2. Haftalık ders ders ve genel netlerini kıyasla. 
+    2. Deneme sonuçları varsa ders ders ve genel netleri kıyasla, yükselen/düşen dersleri belirt.
     3. Hata yapmadığı veya az yaptığı dersler için tebrik et.
-    4. Önümüzdeki hafta için 3 tane net, uygulanabilir görev ver.
-    5. Samimi, abilik/ablalık yapan bir ton kullan.
-    6. Derslere özel ve genel performans değerlendir. 
+    4. Çalışma süresi ile hatalar arasında bağlantı kur (az çalışılan ama çok hata yapılan dersler).
+    5. Önümüzdeki hafta için 3 tane net, uygulanabilir görev ver.
+    6. Samimi, abilik/ablalık yapan bir ton kullan.
+    7. Veri olmayan bölümleri uydurma; o bölüm için kısa bir öneri yaz.
   `;
 
   const result = await model.generateContent(prompt);
   const response = await result.response;
 
-  return response.text();
-
+  return response.text().replace(/```html/g, "").replace(/```/g, "").trim();
 };
+
+export interface CoachingData {
+  mistakesByTopic: { topic: string; count: number }[];
+  recentExams: { examName: string; examType: string; totalNet: number; subjects: { subjectName: string; net: number }[] }[];
+  studyMinutesBySubject: { subject: string; minutes: number }[];
+}

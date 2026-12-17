@@ -1,6 +1,6 @@
 import { Response } from "express";
 import { AuthRequest } from "../middlewares/auth.middleware"; // AuthRequest tipini buradan alıyoruz
-import { createExamResult, getStudentExams } from "../services/exam.service";
+import { createExamResult, getStudentExams, deleteExamResult } from "../services/exam.service";
 
 // Sınav Ekle
 export const addExam = async (req: AuthRequest, res: Response) => {
@@ -16,7 +16,7 @@ export const addExam = async (req: AuthRequest, res: Response) => {
       data: result,
     });
   } catch (error: any) {
-    res.status(500).json({ error: error.message || "Sınav eklenirken hata oluştu." });
+    res.status(400).json({ error: error.message || "Sınav eklenirken hata oluştu." });
   }
 };
 
@@ -29,5 +29,15 @@ export const listExams = async (req: AuthRequest, res: Response) => {
     res.status(200).json(exams);
   } catch (error: any) {
     res.status(500).json({ error: "Sınavlar getirilemedi." });
+  }
+};
+
+// Sınav Sil
+export const removeExam = async (req: AuthRequest, res: Response) => {
+  try {
+    await deleteExamResult(req.user.id, String(req.params.id));
+    res.status(200).json({ message: "Sınav silindi." });
+  } catch (error: any) {
+    res.status(404).json({ error: error.message });
   }
 };
