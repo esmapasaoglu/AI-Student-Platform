@@ -198,14 +198,12 @@ POST /api/exams
 ```bash
 git clone https://github.com/esmapasaoglu/AI-Student-Platform.git
 cd AI-Student-Platform
-npm install            # ortak paketler (Gemini, Cloudinary, JWT, Multer)
 ```
 
 ### 2. Backend
 ```bash
 cd backend
 npm install
-npm install bcryptjs   # şifre hash'leme
 ```
 
 `backend/.env` dosyasını oluştur:
