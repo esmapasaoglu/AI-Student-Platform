@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LogIn } from "lucide-react";
 import api from "../services/api"; // Garsonumuzu (Axios) import ediyoruz
+import { homeFor } from "../lib/auth";
 
 export default function Login() {
   // 1. REACT HAFIZASI (Kullanıcının yazdıklarını tutarız)
@@ -35,8 +36,8 @@ export default function Login() {
       // Kullanıcının adını falan da kaydedebiliriz (Opsiyonel ama iyi olur)
       localStorage.setItem("user", JSON.stringify(response.data.user));
 
-      // 4. Ana Sayfaya (Dashboard) Yönlendir
-      navigate("/dashboard"); 
+      // 4. Rolüne göre yönlendir: öğrenci ana sayfaya, veli/öğretmen panele
+      navigate(homeFor(response.data.user.role));
 
     } catch (err: any) {
       // Şifre yanlışsa veya kullanıcı yoksa hatayı yakala ve ekrana bas

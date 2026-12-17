@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { UserPlus } from "lucide-react";
 import api from "../services/api"; // Garsonumuzu çağırdık
+import { ROLE_LABELS, type Role } from "../lib/auth";
 
 export default function Register() {
   // 1. REACT HAFIZASI (State)
@@ -9,6 +10,7 @@ export default function Register() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<Role>("STUDENT");
   
   // Hata veya başarı mesajlarını göstermek için
   const [error, setError] = useState("");
@@ -28,7 +30,8 @@ export default function Register() {
       await api.post("/auth/register", {
         fullName: fullName,
         email: email,
-        password: password
+        password: password,
+        role: role,
       });
 
       // Eğer hata çıkmazsa ve buraya gelirsek, kayıt başarılı demektir!
@@ -68,6 +71,29 @@ export default function Register() {
 
         {/* Formu submit olayına bağlıyoruz */}
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Rol seçimi: öğrenci, veli veya öğretmen */}
+          <div>
+            <label className="block text-sm font-medium text-textDark mb-1 ml-1">Ben bir...</label>
+            <div className="grid grid-cols-3 gap-2">
+              {(Object.keys(ROLE_LABELS) as Role[]).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setRole(r)}
+                  aria-pressed={role === r}
+                  className={`py-3 px-1 rounded-2xl text-[13px] font-semibold whitespace-nowrap transition-colors ${
+                    role === r ? "bg-primary text-white shadow-md" : "bg-gray-50 text-textDark hover:bg-purple-50"
+                  }`}
+                >
+                  {r === "STUDENT" ? "🎓" : r === "PARENT" ? "👪" : "👩‍🏫"} {ROLE_LABELS[r]}
+                </button>
+              ))}
+            </div>
+            {role !== "STUDENT" && (
+              <p className="text-xs text-textGray mt-2 ml-1">Kayıttan sonra öğrencinin profilindeki bağlantı koduyla onu takip edebilirsin.</p>
+            )}
+          </div>
+
           <div>
             <label className="block text-sm font-medium text-textDark mb-1 ml-1">Ad Soyad</label>
             <input 

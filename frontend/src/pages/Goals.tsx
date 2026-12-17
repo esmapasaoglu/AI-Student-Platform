@@ -8,6 +8,7 @@ interface Goal {
   title: string;
   dueDate: string | null;
   isCompleted: boolean;
+  assignedBy: { fullName: string; role: "PARENT" | "TEACHER" } | null;
 }
 
 export default function Goals() {
@@ -131,6 +132,11 @@ export default function Goals() {
                   </button>
                   <div className="flex-1 min-w-0">
                     <p className={`text-sm font-medium ${goal.isCompleted ? "line-through text-textGray" : ""}`}>{goal.title}</p>
+                    {goal.assignedBy && (
+                      <span className="inline-block mt-1 text-[10px] font-semibold bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">
+                        {goal.assignedBy.role === "TEACHER" ? "👩‍🏫 Öğretmenin" : "👪 Velin"}: {goal.assignedBy.fullName}
+                      </span>
+                    )}
                     {goal.dueDate && (
                       <p className={`text-xs mt-1 flex items-center gap-1 ${overdue ? "text-red-500" : "text-textGray"}`}>
                         <CalendarDays className="w-3 h-3" />
@@ -139,9 +145,11 @@ export default function Goals() {
                       </p>
                     )}
                   </div>
-                  <button onClick={() => remove(goal.id)} aria-label="Hedefi sil" className="p-2 text-gray-300 hover:text-red-500 transition-colors">
-                    <Trash2 className="w-5 h-5" />
-                  </button>
+                  {!goal.assignedBy && (
+                    <button onClick={() => remove(goal.id)} aria-label="Hedefi sil" className="p-2 text-gray-300 hover:text-red-500 transition-colors">
+                      <Trash2 className="w-5 h-5" />
+                    </button>
+                  )}
                 </li>
               );
             })}

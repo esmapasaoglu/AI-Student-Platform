@@ -12,13 +12,13 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Token geçersiz / süresi dolmuşsa oturumu kapatıp giriş sayfasına yönlendir
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error.response?.status;
     const isAuthCall = error.config?.url?.startsWith("/auth/");
-    if ((status === 401 || status === 403) && !isAuthCall) {
+    // 401 = token yok / geçersiz / süresi dolmuş -> tekrar giriş. (403 = bu işlem için yetki yok, oturum kapatılmaz)
+    if (status === 401 && !isAuthCall) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
       window.location.href = "/login";

@@ -45,6 +45,11 @@ sana özel haftalık gelişim raporu hazırlasın.
     <td align="center"><img src="docs/screenshots/profile.png" width="200" alt="Profil"/><br/><b>Profil</b></td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/screenshots/panel-teacher.png" width="200" alt="Öğretmen paneli"/><br/><b>Öğretmen Paneli</b></td>
+    <td align="center"><img src="docs/screenshots/student-detail.png" width="200" alt="Öğrenci detayı"/><br/><b>Öğrenci Detayı</b></td>
+    <td align="center"><img src="docs/screenshots/panel-parent.png" width="200" alt="Veli paneli"/><br/><b>Veli Paneli</b></td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/screenshots/login.png" width="200" alt="Giriş ekranı"/><br/><b>Giriş</b></td>
     <td align="center"><img src="docs/screenshots/register.png" width="200" alt="Kayıt ekranı"/><br/><b>Kayıt</b></td>
     <td></td>
@@ -90,6 +95,16 @@ Son 7 günün hataları (konulara göre), son 5 denemenin ders netleri ve kronom
 - Hazırlanılan sınav ve tarihi seçilir; gün / saat / dakika / saniye geri sayım
 - Profilden günlük çalışma hedefi ve hazırlanılan sınav ayarlanır
 
+### 👪 Veli ve öğretmen panelleri
+- Kayıt olurken **Öğrenci**, **Veli** veya **Öğretmen** rolü seçilir; veli ve öğretmen girişte doğrudan kendi paneline yönlenir
+- Öğrenci, Profil sayfasındaki **6 haneli bağlantı kodunu** velisi veya öğretmeniyle paylaşır; kodla eklenen öğrenci panelde görünür
+- Panelde her öğrenci için bugünkü çalışma ve günlük hedef, çalışma serisi, haftalık süre, yeni hatalar ve açık hedefler
+- Öğretmene ek olarak **sınıf özeti**: bugün çalışan öğrenci sayısı, haftalık ortalama süre, son deneme net ortalaması
+- **Öğrenci detayı**: son 7 günün çalışma grafiği, ders dağılımı, deneme net gelişimi, zorlanılan konular ve son yapay zekâ koçluk raporu
+- Veli ve öğretmen öğrenciye **hedef verebilir**; öğrenci bu hedefi kendi listesinde rozetle görür, tamamlayabilir ama silemez
+- Erişim tamamen öğrencinin kontrolünde: kodu yenileyebilir, istediği veli/öğretmen bağlantısını kaldırabilir
+- Veli/öğretmen yalnızca bağlı olduğu öğrencinin verisini, salt okunur olarak görür (şifre ve e-posta paylaşılmaz)
+
 ### 🔐 Güvenli kimlik doğrulama
 - Şifreler **bcrypt** ile hash'lenerek saklanır
 - Girişte 1 gün geçerli **JWT** token üretilir
@@ -97,7 +112,7 @@ Son 7 günün hataları (konulara göre), son 5 denemenin ders netleri ve kronom
 - Giriş yapılmadan korumalı sayfalar açılmaz; süresi dolan oturum otomatik kapanır
 - Yapay zekâdan gelen HTML, ekrana basılmadan önce **DOMPurify** ile temizlenir
 - Yüklenen dosyalar yalnızca görsel olabilir (en fazla 10 MB)
-- Kullanıcı rolleri: `STUDENT`, `TEACHER`, `PARENT` (veli–öğrenci ilişkisi veri modelinde hazır)
+- Rol bazlı yetkilendirme: öğrenci uç noktaları yalnızca `STUDENT`, panel uç noktaları yalnızca `PARENT` / `TEACHER` rolüne açıktır
 
 ---
 
@@ -146,7 +161,8 @@ erDiagram
     User ||--o{ Question : "sahip"
     User ||--o{ Goal : "koyar"
     User ||--o{ StudySession : "çalışır"
-    User |o--o{ User : "veli / öğrenci"
+    User ||--o{ StudentLink : "öğrenci olarak takip edilir"
+    User ||--o{ StudentLink : "veli / öğretmen olarak takip eder"
     ExamResult ||--|{ SubjectPerformance : "içerir"
 
     User {
@@ -157,6 +173,11 @@ erDiagram
         enum targetExam
         datetime targetExamDate
         int dailyGoalMinutes
+        string inviteCode UK
+    }
+    StudentLink {
+        string studentId FK
+        string observerId FK
     }
     ExamResult {
         string examName
@@ -185,6 +206,7 @@ erDiagram
         string title
         datetime dueDate
         bool isCompleted
+        string assignedById FK "veli/öğretmen verdiyse"
     }
     StudySession {
         string subject
@@ -217,8 +239,16 @@ Temel adres: `http://localhost:3000/api`
 | `DELETE` | `/study/:id` | Çalışma oturumunu siler | 🔒 |
 | `GET` `POST` | `/goals` | Hedefleri listeler / hedef ekler | 🔒 |
 | `PATCH` `DELETE` | `/goals/:id` | Hedefi tamamlar / siler | 🔒 |
+| `GET` `POST` | `/links/code` | Öğrencinin bağlantı kodunu gösterir / yeni kod üretir | 🎓 |
+| `GET` | `/links/observers` | Öğrenciyi takip eden veli ve öğretmenler | 🎓 |
+| `DELETE` | `/links/observers/:id` | Veli/öğretmen bağlantısını kaldırır | 🎓 |
+| `GET` | `/panel/students?tzOffset=-180` | Bağlı öğrenciler ve kısa özetleri | 👪 |
+| `POST` | `/panel/students` | Bağlantı koduyla öğrenci ekler (`{ "code": "K7M2QX" }`) | 👪 |
+| `GET` `DELETE` | `/panel/students/:id` | Öğrenci detayı / öğrenciyi listeden çıkarır | 👪 |
+| `POST` | `/panel/students/:id/goals` | Öğrenciye hedef verir | 👪 |
+| `DELETE` | `/panel/students/:id/goals/:goalId` | Verdiği hedefi siler | 👪 |
 
-🔒 işaretli uç noktalar `Authorization: Bearer <token>` başlığı ister.
+🔒 🎓 👪 işaretli uç noktalar `Authorization: Bearer <token>` başlığı ister. 🎓 yalnızca öğrenci, 👪 yalnızca veli ve öğretmen içindir; diğer kimlik doğrulamalı uç noktalar (sınav, hata defteri, kronometre, hedefler, yapay zekâ) da yalnızca öğrenciye açıktır. Rolü uymayan istek `403` döner.
 
 <details>
 <summary><b>Örnek istek: deneme sınavı ekleme</b></summary>
@@ -302,16 +332,17 @@ AI-Student-Platform/
 │   │   └── migrations/
 │   └── src/
 │       ├── index.ts               # Express sunucusu
-│       ├── routes/                # auth, users, exams, ai, study, goals
+│       ├── routes/                # auth, users, exams, ai, study, goals, links, panel
 │       ├── controllers/           # İstek / cevap katmanı
 │       ├── services/              # İş mantığı + Gemini entegrasyonu
-│       ├── middlewares/           # JWT doğrulama
+│       ├── middlewares/           # JWT doğrulama + rol kontrolü
 │       ├── lib/prisma.ts          # Ortak veritabanı bağlantısı
 │       └── utils/cloudinary.ts    # Görsel yükleme
 ├── frontend/
 │   └── src/
 │       ├── pages/                 # Dashboard, Stats, AddExam, Stopwatch, Goals, ExamTimer,
-│       │                          # Report, MistakeBook, AddQuestion, Profile, Login, Register
+│       │                          # Report, MistakeBook, AddQuestion, Profile, Login, Register,
+│       │                          # Panel, StudentDetail (veli / öğretmen)
 │       ├── components/            # Üst bar, alt menü, korumalı rota
 │       ├── lib/                   # Sınav/ders sabitleri, net hesabı, HTML temizleme
 │       ├── services/api.ts        # Axios + otomatik token ekleme
@@ -332,7 +363,7 @@ AI-Student-Platform/
 - [x] Kronometre, çalışma serisi ve günlük hedef
 - [x] Hedefler ve sınav sayacı
 - [x] Profil ayarları
-- [ ] Veli ve öğretmen panelleri (veri modeli hazır)
+- [x] Veli ve öğretmen panelleri (bağlantı kodu, öğrenci takibi, hedef verme)
 - [ ] Şifremi unuttum akışı
 - [ ] Bildirimler / günlük hatırlatma
 
