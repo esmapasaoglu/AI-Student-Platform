@@ -24,6 +24,16 @@ try{
     req.user= verified;// Token'ın içindeki bilgiyi (id, role) isteğe ekle
     next(); //her şey yolunda sıradaki işleme geç 
 } catch (error) {
-    res.status(403).json({error: "Geçersiz veya süresi dolmuş token!"});
+    res.status(401).json({error: "Geçersiz veya süresi dolmuş token!"}); // 401: tekrar giriş gerekli (403 = yetki yok)
 }
 };
+// Sadece belirtilen rollerin erişebildiği rotalar için (authenticateToken'dan sonra kullanılır)
+// Örn: router.use(authenticateToken, requireRole("STUDENT"))
+export const requireRole =
+  (...roles: string[]) =>
+  (req: AuthRequest, res: Response, next: NextFunction) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return res.status(403).json({ error: "Bu işlem için yetkin yok." });
+    }
+    next();
+  };

@@ -2,7 +2,7 @@ import { Response } from "express";
 import { AuthRequest } from "../middlewares/auth.middleware";
 import { listGoals, createGoal, updateGoal, deleteGoal } from "../services/goal.service";
 
-const statusFor = (msg: string) => (msg === "Hedef bulunamadı!" ? 404 : 400);
+const statusFor = (msg: string) => (msg === "Hedef bulunamadı!" ? 404 : msg.includes("silemezsin") ? 403 : 400);
 
 export const getGoals = async (req: AuthRequest, res: Response) => {
   try {

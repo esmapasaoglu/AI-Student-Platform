@@ -38,17 +38,35 @@ model User {
   targetExamDate   DateTime? // Sınav tarihi
   dailyGoalMinutes Int       @default(120) // Günlük çalışma hedefi (dakika)
 
-  // İlişkiler
-  parentId String?
-  parent   User?   @relation("ParentChild", fields: [parentId], references: [id])
-  students User[]  @relation("ParentChild")
+  // Öğrencinin veli/öğretmeniyle paylaştığı bağlantı kodu (Örn: K7M2QX)
+  inviteCode String? @unique
 
-  examResults ExamResult[]
-  mistakeLogs MistakeLog[]
-  aiReports   AIReport[]
-  questions   Question[] // Kullanıcının hata defterindeki sorular
+  // İlişkiler
+  examResults   ExamResult[]
+  mistakeLogs   MistakeLog[]
+  aiReports     AIReport[]
+  questions     Question[] // Kullanıcının hata defterindeki sorular
   goals         Goal[]
   studySessions StudySession[]
+
+  // Veli / öğretmen bağlantıları
+  observers     StudentLink[] @relation("LinkStudent") // (öğrenci için) beni takip edenler
+  observing     StudentLink[] @relation("LinkObserver") // (veli/öğretmen için) takip ettiğim öğrenciler
+  assignedGoals Goal[]        @relation("AssignedGoals") // (veli/öğretmen için) öğrencilere verdiğim hedefler
+}
+
+// Veli veya öğretmenin bir öğrenciyi takip etmesi.
+// Bir öğrencinin birden fazla velisi/öğretmeni, bir öğretmenin birden fazla öğrencisi olabilir.
+model StudentLink {
+  id         String @id @default(uuid())
+  studentId  String
+  student    User   @relation("LinkStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  observerId String
+  observer   User   @relation("LinkObserver", fields: [observerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([studentId, observerId])
 }
 
 // Öğrencinin kendine koyduğu hedefler (Hedefler ekranı)
@@ -60,6 +78,10 @@ model Goal {
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Hedefi veli/öğretmen verdiyse o kişi (öğrencinin kendi hedefiyse boş)
+  assignedById String?
+  assignedBy   User?   @relation("AssignedGoals", fields: [assignedById], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 }
@@ -115,7 +137,7 @@ model MistakeLog {
   lessonName String
   topicTag   String?
 
-  aiAnalysis String? 
+  aiAnalysis String?
 
   isResolved Boolean @default(false)
 
@@ -128,7 +150,7 @@ model MistakeLog {
 model AIReport {
   id      String @id @default(uuid())
   title   String
-  content String 
+  content String
 
   userId String
   user   User   @relation(fields: [userId], references: [id])
@@ -138,18 +160,18 @@ model AIReport {
 
 // Hatalı Sorular / AI Çözümleri Tablosu
 model Question {
-  id          String   @id @default(uuid())
-  imageUrl    String?  // Sorunun fotoğraf linki (Cloudinary'den gelen)
-  topic       String   // AI'ın bulduğu konu (Örn: Trigonometri)
-  solution    String   // AI'ın detaylı çözümü
-  hint        String?  // AI'ın ipucusu
-  
+  id       String  @id @default(uuid())
+  imageUrl String? // Sorunun fotoğraf linki (Cloudinary'den gelen)
+  topic    String // AI'ın bulduğu konu (Örn: Trigonometri)
+  solution String // AI'ın detaylı çözümü
+  hint     String? // AI'ın ipucusu
+
   // Öğrenci bu soruyu sonradan anladı mı? (İleride kullanmak için harika bir özellik)
-  isLearned   Boolean  @default(false) 
+  isLearned Boolean @default(false)
 
   // Bu soru hangi kullanıcıya ait?
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  createdAt   DateTime @default(now())
+  createdAt DateTime @default(now())
 }

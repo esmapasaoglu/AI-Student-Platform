@@ -10,6 +10,8 @@ import aiRoutes from "./routes/ai.routes";
 import userRoutes from "./routes/user.routes";
 import goalRoutes from "./routes/goal.routes";
 import studyRoutes from "./routes/study.routes";
+import linkRoutes from "./routes/link.routes";
+import panelRoutes from "./routes/panel.routes";
 
 dotenv.config();  //.env dosyasını aktif etme 
 
@@ -33,6 +35,10 @@ app.use("/api/users", userRoutes); // profil ve hedef ayarları
 app.use("/api/goals", goalRoutes); // hedefler
 
 app.use("/api/study", studyRoutes); // kronometre çalışma oturumları
+
+app.use("/api/links", linkRoutes); // öğrencinin bağlantı kodu ve velisi/öğretmenleri
+
+app.use("/api/panel", panelRoutes); // veli ve öğretmen paneli
 
 //--- TEST ROTASI---
 // Tarayıcıdan http://localhost:3000 adresine gidince bu çalışacak.

@@ -1,9 +1,9 @@
 import { Router } from "express";
 import { addSession, studySummary, removeSession } from "../controllers/study.controller";
-import { authenticateToken } from "../middlewares/auth.middleware";
+import { authenticateToken, requireRole } from "../middlewares/auth.middleware";
 
 const router = Router();
-router.use(authenticateToken);
+router.use(authenticateToken, requireRole("STUDENT")); // sadece öğrenciler
 
 router.post("/", addSession); // Kronometreden gelen çalışma oturumunu kaydet
 router.get("/summary", studySummary); // Bugün, haftalık grafik, seri, ders dağılımı

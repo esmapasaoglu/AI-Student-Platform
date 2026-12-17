@@ -8,7 +8,7 @@ import {
   updateMistake,
   deleteMistake,
 } from "../controllers/ai.controller";
-import { authenticateToken } from "../middlewares/auth.middleware";
+import { authenticateToken, requireRole } from "../middlewares/auth.middleware";
 
 const router = Router();
 
@@ -32,7 +32,7 @@ const handleUpload = (req: Request, res: Response, next: NextFunction) =>
   });
 
 // Tüm rotalar şifreli (Token) giriş ister
-router.use(authenticateToken);
+router.use(authenticateToken, requireRole("STUDENT"));
 
 router.get("/mistake", getMistakeLogs); // Hata defteri
 router.post("/mistake", handleUpload, uploadAndAnalyzeMistake); // Soru yükle ve analiz et
